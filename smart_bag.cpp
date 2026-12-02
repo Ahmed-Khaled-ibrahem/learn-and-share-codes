@@ -1,5 +1,5 @@
-#define ENABLE_USER_AUTH     // database login (email / password)
-#define ENABLE_SERVICE_AUTH  // FCM sending (service account)
+#define ENABLE_USER_AUTH      // database login (email / password)
+#define ENABLE_SERVICE_AUTH   // FCM sending (service account)
 #define ENABLE_DATABASE
 #define ENABLE_MESSAGING
 
@@ -13,14 +13,15 @@
 #include <HX711.h>
 #include <TinyGPSPlus.h>
 #include <time.h>
+#include <sys/time.h>
 
 // ===========================================================
 //  1) SETTINGS  (edit here)
 // ===========================================================
 
 // ---- WiFi ----
-const char* WIFI_SSID = "CirkitWifi";
-const char* WIFI_PASS = "";
+const char* WIFI_SSID = "qreeb_4G";
+const char* WIFI_PASS = "0548823508";
 
 // ---- Firebase project ----
 #define API_KEY "AIzaSyDPvCK9Re0nduJQckTT7UxilklbRdKPX-Q"                          // Project settings -> General
@@ -43,66 +44,66 @@ const char FCM_PRIVATE_KEY[] PROGMEM = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADA
 // ===========================================================
 //  2) PINS
 // ===========================================================
-const int PIN_I2C_SDA = 21;  // OLED + MPU6050
-const int PIN_I2C_SCL = 22;
-const int PIN_GPS_RX = 16;    // ESP32 RX2  <-  GPS TX
-const int PIN_GPS_TX = 17;    // ESP32 TX2  ->  GPS RX
-const int PIN_HX_DT = 32;     // HX711 DT
-const int PIN_HX_SCK = 33;    // HX711 SCK
-const int PIN_SOS_TOUCH = 4;  // touch pin (T0) - wire = SOS button
+const int PIN_I2C_SDA   = 21;   // OLED + MPU6050
+const int PIN_I2C_SCL   = 22;
+const int PIN_GPS_RX    = 16;   // ESP32 RX2  <-  GPS TX
+const int PIN_GPS_TX    = 17;   // ESP32 TX2  ->  GPS RX
+const int PIN_HX_DT     = 32;   // HX711 DT
+const int PIN_HX_SCK    = 33;   // HX711 SCK
+const int PIN_SOS_TOUCH = 4;    // touch pin (T0) - wire = SOS button
 
 // ===========================================================
 //  3) TUNING
 // ===========================================================
 
 // ---- Load cell (paste calibration results here) ----
-const long LOAD_OFFSET = 0;          // raw value of the EMPTY bag
-const float LOAD_SCALE = 1.0;        // raw units per 1 kg
-const float CAL_REFERENCE_KG = 1.0;  // default reference weight for calibration
-const int CAL_SAMPLES = 20;          // readings averaged during calibration
+const long  LOAD_OFFSET      = -195734;     // raw value of the EMPTY bag
+const float LOAD_SCALE       = -568703.38;  // raw units per 1 kg (negative = cell wired reversed, OK)
+const float CAL_REFERENCE_KG = 1.0;   // default reference weight for calibration
+const int   CAL_SAMPLES      = 20;    // readings averaged during calibration
 
 // ---- Weight behaviour ----
-const float DEFAULT_MAX_BAG_KG = 2.3;           // used until the app sends a value
-const float NEAR_LIMIT_RATIO = 0.85;            // weight / max >= this = near limit (same as app)
-const float OVERWEIGHT_RESET_KG = 0.1;          // must drop below MAX - this to re-arm
+const float DEFAULT_MAX_BAG_KG         = 2.3;   // used until the app sends a value
+const float NEAR_LIMIT_RATIO           = 0.85;  // weight / max >= this = near limit (same as app)
+const float OVERWEIGHT_RESET_KG        = 0.1;   // must drop below MAX - this to re-arm
 const unsigned long OVERWEIGHT_HOLD_MS = 3000;  // must stay over for this long
-const float WEIGHT_SMOOTHING = 0.3;             // 0..1 (lower = smoother)
-const float WEIGHT_ZERO_BAND_KG = 0.03;         // below this shows 0.00
-const int WEIGHT_DECIMALS = 2;
+const float WEIGHT_SMOOTHING           = 0.3;   // 0..1 (lower = smoother)
+const float WEIGHT_ZERO_BAND_KG        = 0.03;  // below this shows 0.00
+const int   WEIGHT_DECIMALS            = 2;
 
 // ---- GPS ----
 const long GPS_BAUD = 9600;
-const unsigned long GPS_SAVE_MS = 3000;  // save last location every 3 s
+const unsigned long GPS_SAVE_MS = 3000;          // save last location every 3 s
 
 // ---- Motion detection (MPU6050, values in g) ----
-const float KNOCK_G = 3.0;                    // spike above this = knock
-const float CRASH_G = 6.0;                    // spike above this = crash
-const float FALL_FREEFALL_G = 0.35;           // below this = free fall
-const unsigned long FALL_FREEFALL_MS = 200;   // free fall must last this long
-const float FALL_IMPACT_G = 3.5;              // impact after free fall
-const unsigned long FALL_WINDOW_MS = 1000;    // impact must come within this
-const unsigned long SPIKE_WINDOW_MS = 60;     // peak measured over this window
-const unsigned long MOTION_LOCKOUT_MS = 300;  // ignore bounce after an event
-const unsigned long MPU_SAMPLE_MS = 10;       // 100 samples / second
-const float MOVE_G = 0.15;                    // |g - 1| above this = movement
-const unsigned long MOVING_HOLD_MS = 10000;   // "moving" stays true 10 s after last movement
+const float KNOCK_G                   = 3.0;     // spike above this = knock
+const float CRASH_G                   = 6.0;     // spike above this = crash
+const float FALL_FREEFALL_G           = 0.35;    // below this = free fall
+const unsigned long FALL_FREEFALL_MS  = 200;     // free fall must last this long
+const float FALL_IMPACT_G             = 3.5;     // impact after free fall
+const unsigned long FALL_WINDOW_MS    = 1000;    // impact must come within this
+const unsigned long SPIKE_WINDOW_MS   = 60;      // peak measured over this window
+const unsigned long MOTION_LOCKOUT_MS = 300;     // ignore bounce after an event
+const unsigned long MPU_SAMPLE_MS     = 10;      // 100 samples / second
+const float MOVE_G                    = 0.15;    // |g - 1| above this = movement
+const unsigned long MOVING_HOLD_MS    = 10000;   // "moving" stays true 10 s after last movement
 
 // ---- SOS touch ----
-const int SOS_TOUCH_THRESHOLD = 30;     // ESP32: touched = value BELOW this
-const unsigned long SOS_HOLD_MS = 300;  // hold this long to trigger
+const int SOS_TOUCH_THRESHOLD    = 30;    // ESP32: touched = value BELOW this
+const unsigned long SOS_HOLD_MS  = 300;   // hold this long to trigger
 
 // ---- bag_info update rates ----
-const float WEIGHT_SEND_DELTA_KG = 0.05;        // send when weight changes more than this
+const float WEIGHT_SEND_DELTA_KG      = 0.05;   // send when weight changes more than this
 const unsigned long WEIGHT_SEND_MIN_MS = 2000;  // ...but at most every 2 s
-const unsigned long SEND_MOVING_MS = 10000;     // full update every 10 s while moving
-const unsigned long SEND_STILL_MS = 30000;      // full update (heartbeat) every 30 s while still
+const unsigned long SEND_MOVING_MS    = 10000;  // full update every 10 s while moving
+const unsigned long SEND_STILL_MS     = 30000;  // full update (heartbeat) every 30 s while still
 
 // ---- Alerts / timing ----
 const unsigned long ALERT_COOLDOWN_MS = 10000;  // same alert type max once / 10 s
-const unsigned long STATE_HOLD_MS = 5000;       // alert text stays on screen
-const unsigned long SCREEN_MS = 300;            // OLED refresh
-const unsigned long WIFI_RETRY_MS = 15000;      // reconnect attempt interval
-const unsigned long STATUS_LOG_MS = 2000;       // serial status line
+const unsigned long STATE_HOLD_MS     = 5000;   // alert text stays on screen
+const unsigned long SCREEN_MS         = 300;    // OLED refresh
+const unsigned long WIFI_RETRY_MS     = 15000;  // reconnect attempt interval
+const unsigned long STATUS_LOG_MS     = 2000;   // serial status line
 
 // ===========================================================
 //  4) GLOBALS
@@ -118,9 +119,7 @@ enum AlertType {
   ALERT_COUNT
 };
 
-enum WeightState { WS_OK,
-                   W_NEAR,
-                   W_OVER };
+enum WeightState { WS_OK, WS_NEAR, WS_OVER };
 
 // ---- Devices ----
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
@@ -130,34 +129,36 @@ HardwareSerial gpsSerial(2);
 Preferences prefs;
 
 const uint8_t OLED_ADDR = 0x3C;
-const uint8_t MPU_ADDR = 0x68;  // 0x69 if AD0 is HIGH
+const uint8_t MPU_ADDR  = 0x68;   // 0x69 if AD0 is HIGH
 
 // ---- Firebase ----
 using AsyncClient = AsyncClientClass;
 WiFiClientSecure dbSsl, streamSsl, fcmSsl;
 AsyncClient dbClient(dbSsl), streamClient(streamSsl), fcmClient(fcmSsl);
-UserAuth userAuth(API_KEY, USER_EMAIL, USER_PASSWORD, 3000);
+UserAuth    userAuth(API_KEY, USER_EMAIL, USER_PASSWORD, 3000);
 ServiceAuth fcmAuth(FCM_CLIENT_EMAIL, PROJECT_ID, FCM_PRIVATE_KEY, 3000);
 FirebaseApp dbApp, fcmApp;
 RealtimeDatabase Database;
 Messaging messaging;
 bool firebaseStarted = false;
+bool timeSet = false;                  // FCM login needs the real time
+unsigned long lastTimeTryMs = 0;
 
 // ---- Device status ----
 bool oledOk = false, mpuOk = false, loadCellOk = false;
 
 // ---- Weight ----
 float weightKg = 0;
-long lastRaw = 0;
-bool weightReady = false;
-bool overweightLatched = false;
+long  lastRaw = 0;
+bool  weightReady = false;
+bool  overweightLatched = false;
 unsigned long overSinceMs = 0;
-float maxBagKg = DEFAULT_MAX_BAG_KG;  // from /kid_info (saved in flash)
-float newMaxKg = -1;                  // set by the stream callback
+float maxBagKg = DEFAULT_MAX_BAG_KG;   // from /kid_info (saved in flash)
+float newMaxKg = -1;                   // set by the stream callback
 
 // ---- GPS (last saved location) ----
 double lastLat = 0, lastLng = 0;
-bool hasLocation = false;
+bool   hasLocation = false;
 unsigned long lastGpsSaveMs = 0;
 
 // ---- Motion ----
@@ -168,17 +169,17 @@ unsigned long spikeStartMs = 0, lockoutUntilMs = 0;
 float spikePeakG = 0;
 
 // ---- bag_info sending ----
-bool sentMoving = false;
-float sentWeight = -1;  // -1 forces the first update
+bool  sentMoving = false;
+float sentWeight = -1;                 // -1 forces the first update
 unsigned long lastBagSendMs = 0;
 
 // ---- Alerts ----
 unsigned long lastAlertMs[ALERT_COUNT];
-int pendingAlert = ALERT_NONE;  // alert saved while offline
+int    pendingAlert = ALERT_NONE;      // alert saved while offline
 String pendingLog = "";
 
 // ---- Screen + timers ----
-const char* stateText = "";  // temporary alert text ("" = show weight state)
+const char* stateText = "";            // temporary alert text ("" = show weight state)
 unsigned long stateUntilMs = 0;
 unsigned long lastScreenMs = 0, lastWifiTryMs = 0, lastStatusMs = 0;
 
@@ -188,10 +189,7 @@ unsigned long lastScreenMs = 0, lastWifiTryMs = 0, lastStatusMs = 0;
 
 // true once every "ms" (use with its own timer variable)
 bool every(unsigned long& last, unsigned long ms) {
-  if (millis() - last >= ms) {
-    last = millis();
-    return true;
-  }
+  if (millis() - last >= ms) { last = millis(); return true; }
   return false;
 }
 
@@ -207,16 +205,14 @@ String jsonEscape(const String& s) {
   return out;
 }
 
-String jsonBool(bool v) {
-  return v ? "true" : "false";
-}
+String jsonBool(bool v) { return v ? "true" : "false"; }
 
 const char* alertNameEn(int type) {
   switch (type) {
-    case ALERT_KNOCK: return "KNOCK";
-    case ALERT_CRASH: return "CRASH";
-    case ALERT_FALL: return "FALL";
-    case ALERT_SOS: return "SOS";
+    case ALERT_KNOCK:      return "KNOCK";
+    case ALERT_CRASH:      return "CRASH";
+    case ALERT_FALL:       return "FALL";
+    case ALERT_SOS:        return "SOS";
     case ALERT_OVERWEIGHT: return "OVERWEIGHT";
   }
   return "?";
@@ -225,10 +221,10 @@ const char* alertNameEn(int type) {
 // Notification title (Arabic)
 const char* alertTitleAr(int type) {
   switch (type) {
-    case ALERT_KNOCK: return "⚠️ تنبيه: الحقيبة تعرضت لطرق";
-    case ALERT_CRASH: return "🚨 تنبيه: الحقيبة تعرضت لاصطدام قوي";
-    case ALERT_FALL: return "🚨 تنبيه: الحقيبة سقطت";
-    case ALERT_SOS: return "🆘 استغاثة: الطفل يطلب المساعدة!";
+    case ALERT_KNOCK:      return "⚠️ تنبيه: الحقيبة تعرضت لطرق";
+    case ALERT_CRASH:      return "🚨 تنبيه: الحقيبة تعرضت لاصطدام قوي";
+    case ALERT_FALL:       return "🚨 تنبيه: الحقيبة سقطت";
+    case ALERT_SOS:        return "🆘 استغاثة: الطفل يطلب المساعدة!";
     case ALERT_OVERWEIGHT: return "⚖️ تنبيه: الحقيبة ثقيلة جدًا";
   }
   return "تنبيه";
@@ -239,8 +235,8 @@ String alertBodyAr(int type) {
   switch (type) {
     case ALERT_OVERWEIGHT:
       return "الوزن " + String(getWeightKg(), 2) + " كجم من أصل " + String(maxBagKg, 2) + " كجم — أخرج بعض الأغراض.";
-    case ALERT_SOS: return "الطفل ضغط زر الاستغاثة — اضغط لعرض موقعه.";
-    case ALERT_FALL: return "الحقيبة سقطت — اضغط لعرض موقع الطفل.";
+    case ALERT_SOS:   return "الطفل ضغط زر الاستغاثة — اضغط لعرض موقعه.";
+    case ALERT_FALL:  return "الحقيبة سقطت — اضغط لعرض موقع الطفل.";
     case ALERT_CRASH: return "الحقيبة تعرضت لاصطدام قوي — اضغط لعرض الموقع.";
   }
   return "";
@@ -271,10 +267,8 @@ void updateWeight() {
   if (!loadCellOk || !scale.is_ready()) return;
   lastRaw = scale.read();
   float kg = (float)(lastRaw - LOAD_OFFSET) / LOAD_SCALE;
-  if (!weightReady) {
-    weightKg = kg;
-    weightReady = true;
-  } else weightKg += WEIGHT_SMOOTHING * (kg - weightKg);
+  if (!weightReady) { weightKg = kg; weightReady = true; }
+  else weightKg += WEIGHT_SMOOTHING * (kg - weightKg);
 }
 
 // Clean value for screen + database
@@ -285,17 +279,17 @@ float getWeightKg() {
 
 WeightState weightState() {
   float kg = getWeightKg();
-  if (kg > maxBagKg) return W_OVER;
-  if (kg / maxBagKg >= NEAR_LIMIT_RATIO) return W_NEAR;
+  if (kg > maxBagKg) return WS_OVER;
+  if (kg / maxBagKg >= NEAR_LIMIT_RATIO) return WS_NEAR;
   return WS_OK;
 }
 
 const char* weightStateKey(WeightState s) {
-  return s == W_OVER ? "over" : (s == W_NEAR ? "near" : "ok");
+  return s == WS_OVER ? "over" : (s == WS_NEAR ? "near" : "ok");
 }
 
 const char* weightStateText(WeightState s) {
-  return s == W_OVER ? "TOO HEAVY" : (s == W_NEAR ? "Near limit" : "Normal");
+  return s == WS_OVER ? "TOO HEAVY" : (s == WS_NEAR ? "Near limit" : "Normal");
 }
 
 // ---- Calibration (only when CALIBRATE_MODE = true) ----
@@ -305,10 +299,7 @@ String readSerialLine() {
   while (true) {
     if (Serial.available()) {
       char c = Serial.read();
-      if (c == '\n' || c == '\r') {
-        s.trim();
-        return s;
-      }
+      if (c == '\n' || c == '\r') { s.trim(); return s; }
       s += c;
     }
     delay(5);
@@ -317,10 +308,7 @@ String readSerialLine() {
 
 void calibrateLoadCell() {
   Serial.println(F("\n===== LOAD CELL CALIBRATION ====="));
-  if (!loadCellOk) {
-    Serial.println(F("HX711 not found - check wiring."));
-    return;
-  }
+  if (!loadCellOk) { Serial.println(F("HX711 not found - check wiring.")); return; }
 
   Serial.printf("Type the reference weight in kg and press Enter (empty = %.3f): ", CAL_REFERENCE_KG);
   String in = readSerialLine();
@@ -339,10 +327,7 @@ void calibrateLoadCell() {
   Serial.printf("Loaded raw value = %ld\n", loaded);
 
   float factor = (float)(loaded - offset) / ref;
-  if (factor == 0) {
-    Serial.println(F("No change detected - check wiring / weight."));
-    return;
-  }
+  if (factor == 0) { Serial.println(F("No change detected - check wiring / weight.")); return; }
 
   Serial.println(F("\n===== COPY THESE TWO LINES TO THE TOP OF THE CODE ====="));
   Serial.printf("const long  LOAD_OFFSET = %ld;\n", offset);
@@ -376,9 +361,7 @@ void saveGpsLocation() {
   }
 }
 
-bool gpsFixNow() {
-  return gps.location.isValid() && gps.location.age() < 10000;
-}
+bool gpsFixNow() { return gps.location.isValid() && gps.location.age() < 10000; }
 
 // ===========================================================
 //  8) MPU6050  (knock / crash / fall + moving)
@@ -395,8 +378,8 @@ void initMpu() {
   Wire.beginTransmission(MPU_ADDR);
   mpuOk = (Wire.endTransmission() == 0);
   if (mpuOk) {
-    mpuWrite(0x6B, 0x00);  // wake up
-    mpuWrite(0x1C, 0x18);  // range +-16 g
+    mpuWrite(0x6B, 0x00);   // wake up
+    mpuWrite(0x1C, 0x18);   // range +-16 g
   }
   Serial.println(mpuOk ? "[MPU6050] OK" : "[MPU6050] NOT FOUND");
 }
@@ -414,7 +397,7 @@ bool readAccelG(float& g) {
   Wire.write(0x3B);
   if (Wire.endTransmission(false) != 0) return false;
   if (Wire.requestFrom(MPU_ADDR, (uint8_t)6) != 6) return false;
-  float x = readWord() / 2048.0;  // 2048 LSB per g at +-16 g
+  float x = readWord() / 2048.0;   // 2048 LSB per g at +-16 g
   float y = readWord() / 2048.0;
   float z = readWord() / 2048.0;
   g = sqrt(x * x + y * y + z * z);
@@ -435,14 +418,14 @@ int detectMotion() {
   float g;
   if (!readAccelG(g)) return ALERT_NONE;
   lastG = g;
-  if (fabs(g - 1.0) > MOVE_G) lastMotionMs = now;  // for "moving"
+  if (fabs(g - 1.0) > MOVE_G) lastMotionMs = now;   // for "moving"
 
   // 1) free-fall tracking
   if (g < FALL_FREEFALL_G) {
     if (freeFallStartMs == 0) freeFallStartMs = now;
   } else {
     if (freeFallStartMs != 0 && now - freeFallStartMs >= FALL_FREEFALL_MS)
-      fallArmedUntilMs = now + FALL_WINDOW_MS;  // long free fall -> wait for impact
+      fallArmedUntilMs = now + FALL_WINDOW_MS;     // long free fall -> wait for impact
     freeFallStartMs = 0;
   }
   bool fallArmed = (fallArmedUntilMs != 0 && now < fallArmedUntilMs);
@@ -451,10 +434,7 @@ int detectMotion() {
   // 2) spike window
   if (now < lockoutUntilMs) return ALERT_NONE;
   if (spikeStartMs == 0) {
-    if (g > KNOCK_G) {
-      spikeStartMs = now;
-      spikePeakG = g;
-    }
+    if (g > KNOCK_G) { spikeStartMs = now; spikePeakG = g; }
     return ALERT_NONE;
   }
   if (g > spikePeakG) spikePeakG = g;
@@ -467,10 +447,7 @@ int detectMotion() {
   lockoutUntilMs = now + MOTION_LOCKOUT_MS;
   lastPeakG = peak;
 
-  if (fallArmed && peak >= FALL_IMPACT_G) {
-    fallArmedUntilMs = 0;
-    return ALERT_FALL;
-  }
+  if (fallArmed && peak >= FALL_IMPACT_G) { fallArmedUntilMs = 0; return ALERT_FALL; }
   if (peak >= CRASH_G) return ALERT_CRASH;
   return ALERT_KNOCK;
 }
@@ -486,10 +463,7 @@ bool sosTriggered() {
 
   if (touchRead(PIN_SOS_TOUCH) < SOS_TOUCH_THRESHOLD) {
     if (touchStartMs == 0) touchStartMs = millis();
-    if (!latched && millis() - touchStartMs >= SOS_HOLD_MS) {
-      latched = true;
-      return true;
-    }
+    if (!latched && millis() - touchStartMs >= SOS_HOLD_MS) { latched = true; return true; }
   } else {
     touchStartMs = 0;
     latched = false;
@@ -550,9 +524,7 @@ void drawScreen() {
 //  11) WIFI
 // ===========================================================
 
-bool wifiConnected() {
-  return WiFi.status() == WL_CONNECTED;
-}
+bool wifiConnected() { return WiFi.status() == WL_CONNECTED; }
 
 void connectWifi() {
   WiFi.mode(WIFI_STA);
@@ -587,12 +559,50 @@ void onFirebase(AsyncResult& r) {
     RealtimeDatabaseResult& s = r.to<RealtimeDatabaseResult>();
     if (s.isStream() && (s.event() == "put" || s.event() == "patch")) {
       float v = s.to<String>().toFloat();
-      if (v > 0) newMaxKg = v;  // applied in applyNewMax()
+      if (v > 0) newMaxKg = v;                     // applied in applyNewMax()
     }
     return;
   }
   if (r.uid() == "alertLog") Serial.printf("[DB] alert logged: %s\n", r.c_str());
-  if (r.uid() == "fcmSend") Serial.println("[FCM] notification sent");
+  if (r.uid() == "fcmSend")  Serial.println("[FCM] notification sent");
+}
+
+// ---------- Real time (needed to sign the FCM token) ----------
+
+// Days since 1970-01-01 for a calendar date (UTC)
+long daysFromCivil(int y, int m, int d) {
+  y -= m <= 2;
+  long era = y / 400;
+  long yoe = y - era * 400;
+  long doy = (153L * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+  long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  return era * 146097L + doe - 719468L;
+}
+
+// GPS date/time -> UNIX seconds (0 if GPS has no valid time yet)
+uint32_t gpsEpoch() {
+  if (!gps.date.isValid() || !gps.time.isValid() || gps.date.year() < 2024) return 0;
+  if (gps.time.age() > 2000) return 0;
+  long days = daysFromCivil(gps.date.year(), gps.date.month(), gps.date.day());
+  return days * 86400UL + gps.time.hour() * 3600UL + gps.time.minute() * 60UL + gps.time.second();
+}
+
+// Every 2 s until done: use NTP time, or GPS time if NTP is blocked
+void syncTime() {
+  if (timeSet || !firebaseStarted || !every(lastTimeTryMs, 2000)) return;
+
+  uint32_t now = time(nullptr);
+  const char* source = "NTP";
+  if (now < 1700000000) { now = gpsEpoch(); source = "GPS"; }
+  if (now < 1700000000) return;                        // no time yet, try again
+
+  if (source[0] == 'G') {                              // set the ESP32 clock from GPS
+    struct timeval tv = { (time_t)now, 0 };
+    settimeofday(&tv, nullptr);
+  }
+  fcmApp.setTime(now);
+  timeSet = true;
+  Serial.printf("[Time] OK via %s (%lu) -> FCM can log in\n", source, (unsigned long)now);
 }
 
 // Starts once, the first time WiFi connects
@@ -602,13 +612,8 @@ void initFirebase() {
   streamSsl.setInsecure();
   fcmSsl.setInsecure();
 
-  // Real time is needed to sign the FCM service-account token
-  configTime(0, 0, "pool.ntp.org", "time.google.com");
-  unsigned long start = millis();
-  while (time(nullptr) < 1700000000 && millis() - start < 10000) delay(200);
-  bool timeOk = time(nullptr) > 1700000000;
-  Serial.println(timeOk ? "[Time] OK" : "[Time] FAILED - FCM will not work");
-  fcmApp.setTime(time(nullptr));
+  // Start NTP in the background (syncTime() also falls back to GPS time)
+  configTime(0, 0, "pool.ntp.org", "time.google.com", "time.windows.com");
 
   // Database: email / password login
   initializeApp(dbClient, dbApp, getAuth(userAuth), onFirebase, "dbAuth");
@@ -626,12 +631,8 @@ void initFirebase() {
   firebaseStarted = true;
 }
 
-bool dbReady() {
-  return firebaseStarted && wifiConnected() && dbApp.ready();
-}
-bool fcmReady() {
-  return firebaseStarted && wifiConnected() && fcmApp.ready();
-}
+bool dbReady()  { return firebaseStarted && wifiConnected() && dbApp.ready(); }
+bool fcmReady() { return firebaseStarted && wifiConnected() && fcmApp.ready(); }
 
 // New max from the app -> use it and save it in flash (works offline after reboot)
 void applyNewMax() {
@@ -646,7 +647,7 @@ void applyNewMax() {
 String bagInfoJson() {
   String j = "{";
   j += "\"moving\":" + jsonBool(isMoving());
-  j += ",\"lat\":" + String(hasLocation ? lastLat : 0.0, 6);  // 0,0 = waiting for GPS
+  j += ",\"lat\":" + String(hasLocation ? lastLat : 0.0, 6);   // 0,0 = waiting for GPS
   j += ",\"lng\":" + String(hasLocation ? lastLng : 0.0, 6);
   j += ",\"weight_kg\":" + String(getWeightKg(), 2);
   j += ",\"updated_at\":{\".sv\":\"timestamp\"}}";
@@ -655,15 +656,15 @@ String bagInfoJson() {
 
 // Sends all fields in one PATCH when something changed or a timer is due
 void checkBagInfo() {
-  if (!dbReady()) return;  // offline: nothing queued, latest values go on reconnect
+  if (!dbReady()) return;   // offline: nothing queued, latest values go on reconnect
 
   unsigned long now = millis();
-  bool moving = isMoving();
+  bool  moving = isMoving();
   float kg = getWeightKg();
 
   bool movingChanged = (moving != sentMoving);
   bool weightChanged = fabs(kg - sentWeight) > WEIGHT_SEND_DELTA_KG && now - lastBagSendMs >= WEIGHT_SEND_MIN_MS;
-  bool timerDue = now - lastBagSendMs >= (moving ? SEND_MOVING_MS : SEND_STILL_MS);
+  bool timerDue      = now - lastBagSendMs >= (moving ? SEND_MOVING_MS : SEND_STILL_MS);
   if (!movingChanged && !weightChanged && !timerDue && sentWeight >= 0) return;
 
   String json = bagInfoJson();
@@ -701,10 +702,7 @@ String alertJson(int type, bool delayed) {
 
 // ---------- FCM to topic ----------
 void sendFcm(int type) {
-  if (!fcmReady()) {
-    Serial.println("[FCM] not ready - check service account / time");
-    return;
-  }
+  if (!fcmReady()) { Serial.println("[FCM] not ready - check service account / time"); return; }
 
   Messages::Message msg;
   msg.topic(FCM_TOPIC);
@@ -739,7 +737,7 @@ void sendAlert(int type, const String& logJson) {
 
 // Returns true if the alert was accepted (sent now or saved for later)
 bool triggerAlert(int type) {
-  if (millis() - lastAlertMs[type] < ALERT_COOLDOWN_MS) return false;  // cooldown
+  if (millis() - lastAlertMs[type] < ALERT_COOLDOWN_MS) return false;   // cooldown
   lastAlertMs[type] = millis();
   Serial.printf("[ALERT] %s  (push: %s)\n", alertNameEn(type), alertIsPushed(type) ? "yes" : "no");
 
@@ -786,11 +784,12 @@ void checkOverweight() {
 // ===========================================================
 
 void printStatus() {
-  Serial.printf("[STATUS] WiFi:%s DB:%s FCM:%s | W:%.2f/%.2f kg (%s) | moving:%s | GPS:%s %.6f,%.6f | g:%.2f\n",
+  Serial.printf("[STATUS] WiFi:%s Time:%s DB:%s FCM:%s | W:%.2f/%.2f kg (%s) raw:%ld | moving:%s | GPS:%s %.6f,%.6f | g:%.2f\n",
                 wifiConnected() ? "OK" : "--",
+                timeSet ? "OK" : "--",
                 dbReady() ? "OK" : "--",
                 fcmReady() ? "OK" : "--",
-                getWeightKg(), maxBagKg, weightStateKey(weightState()),
+                getWeightKg(), maxBagKg, weightStateKey(weightState()), lastRaw,
                 isMoving() ? "yes" : "no",
                 hasLocation ? "OK" : "--", lastLat, lastLng,
                 lastG);
@@ -835,10 +834,8 @@ void loop() {
   keepWifiAlive();
 
   if (!firebaseStarted && wifiConnected()) initFirebase();
-  if (firebaseStarted) {
-    dbApp.loop();
-    fcmApp.loop();
-  }
+  syncTime();
+  if (firebaseStarted) { dbApp.loop(); fcmApp.loop(); }
 
   saveGpsLocation();
   updateWeight();
